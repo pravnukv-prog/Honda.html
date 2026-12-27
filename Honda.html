@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Honda Accord Club Mykolaiv</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
+      --accent: #e60012;
+      --border: #272c38;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1d1216, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
+    }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; }
+    .brand span { color: var(--accent); }
+    .btn {
+      background: var(--accent); color: #fff; border: 0; border-radius: 10px;
+      padding: 10px 14px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-block;
+    }
+    .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; margin-bottom: 16px;
+    }
+    .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input, textarea, select {
+      width: 100%; background: #0d1015; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      font-size: 15px;
+    }
+    .search-row input { flex: 1; min-width: 200px; text-transform: uppercase; }
+    .car-img {
+      width: 100%; max-height: 360px; object-fit: cover;
+      border-radius: 12px; margin-bottom: 12px; background: #0b0d10;
+    }
+    .muted { color: var(--muted); font-size: 14px; }
+    .grid { display: grid; gap: 10px; margin-top: 10px; }
+    .hide { display: none; }
+    .row-item {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">HONDA ACCORD <span>CLUB MYKOLAIV</span></div>
+      <button class="btn ghost" id="adminBtn">Вхід адміна</button>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 8px;">Перевірка авто за номером</h2>
+      <p class="muted" style="margin:0 0 12px;">Введи держномер (наприклад, KA7777MK або BH1024CE)</p>
+      <div class="search-row">
+        <input id="plateInput" placeholder="Введіть номер авто..." />
+        <button class="btn" id="searchBtn">Знайти</button>
+      </div>
+      <div id="resultBox" style="margin-top:16px;"></div>
+    </div>
+
+    <div class="card hide" id="adminPanel">
+      <h3 style="margin:0 0 10px;">Адмін-панель клубу</h3>
+      <div class="grid">
+        <input id="newPlate" placeholder="Номер авто (наприклад, BE1234AA)" />
+        <input id="newModel" placeholder="Модель / покоління (наприклад, Accord VII 2.4)" />
+        <input id="newPhoto" placeholder="Посилання на фото (URL)" />
+        <textarea id="newInfo" rows="2" placeholder="Інформація про авто / власника"></textarea>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" id="saveCarBtn">Зберегти в базу</button>
+          <button class="btn ghost" id="exportBtn">Експорт JSON</button>
+          <button class="btn ghost" id="logoutBtn">Вийти</button>
+        </div>
+      </div>
+      <div id="carsList" class="grid" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_KEY = "hacm_pin";
+    const DB_KEY = "hacm_cars_v1";
+    const IG_URL = "https://www.instagram.com/honda_accord_club_mykolaiv?evlk=MXVyMmNnOXk1dG1lYQ==";
+    const TG_URL = "https://t.me/honda_accord_club_mykolaiv";
+
+    if (!localStorage.getItem(PIN_KEY)) localStorage.setItem(PIN_KEY, "1234");
+
+    const defaultCars = {
+      "KA7777MK": {
+        model: "Honda Accord VII",
+        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/1996_Honda_Accord_sedan_--_06-02-2011.jpg/800px-1996_Honda_Accord_sedan_--_06-02-2011.jpg",
+        info: "Учасник клубу, Миколаїв."
+      }
+    };
+
+    let isAdmin = false;
+
+    function norm(s) {
+      return (s || "").toUpperCase().replace(/[^A-ZА-ЯІЇЄ0-9]/g, "");
+    }
+
+    function getDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        return raw ? JSON.parse(raw) : { ...defaultCars };
+      } catch {
+        return { ...defaultCars };
+      }
+    }
+
+    function setDB(db) {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function renderResult(plateRaw) {
+      const plate = norm(plateRaw);
+      const box = document.getElementById("resultBox");
+      if (!plate) {
+        box.innerHTML = `<p class="muted">Введи номер авто для перевірки.</p>`;
+        return;
+      }
+      const db = getDB();
+      const car = db[plate];
+      if (car) {
+        box.innerHTML = `
+          ${car.photo ? `<img class="car-img" src="${car.photo}" alt="${plate}" />` : ""}
+          <div style="font-size:18px;font-weight:800;">${plate} — ${car.model || "Honda Accord"}</div>
+          <p style="margin:6px 0 0;">${car.info || ""}</p>
+        `;
+      } else {
+        box.innerHTML = `
+          <div style="font-size:18px;font-weight:800;">Авто ${plate} немає в базі клубу</div>
+          <p class="muted">Запрошуємо до Honda Accord Club Mykolaiv!</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+            <a class="btn" href="${IG_URL}" target="_blank" rel="noopener">Instagram</a>
+            <a class="btn ghost" href="${TG_URL}" target="_blank" rel="noopener">Telegram</a>
+          </div>
+        `;
+      }
+    }
+
+    function renderAdminList() {
+      const list = document.getElementById("carsList");
+      const db = getDB();
+      const keys = Object.keys(db);
+      list.innerHTML = keys.length ? keys.map(k => `
+        <div class="row-item">
+          <div><b>${k}</b> — ${db[k].model || ""}</div>
+          <button class="btn ghost" onclick="deleteCar('${k}')">Видалити</button>
+        </div>
+      `).join("") : `<p class="muted">База порожня.</p>`;
+    }
+
+    window.deleteCar = function(plate) {
+      if (!isAdmin) return;
+      const db = getDB();
+      delete db[plate];
+      setDB(db);
+      renderAdminList();
+    };
+
+    document.getElementById("searchBtn").onclick = () => renderResult(document.getElementById("plateInput").value);
+    document.getElementById("plateInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") renderResult(e.target.value);
+    });
+
+    document.getElementById("adminBtn").onclick = () => {
+      if (isAdmin) return;
+      const pin = prompt("Введи PIN-код адміністратора (за замовчуванням 1234):");
+      if (pin === localStorage.getItem(PIN_KEY)) {
+        isAdmin = true;
+        document.getElementById("adminPanel").classList.remove("hide");
+        renderAdminList();
+      } else if (pin !== null) {
+        alert("Невірний PIN-код");
+      }
+    };
+
+    document.getElementById("logoutBtn").onclick = () => {
+      isAdmin = false;
+      document.getElementById("adminPanel").classList.add("hide");
+    };
+
+    document.getElementById("saveCarBtn").onclick = () => {
+      if (!isAdmin) return;
+      const plate = norm(document.getElementById("newPlate").value);
+      if (!plate) return alert("Вкажи номер авто");
+      const db = getDB();
+      db[plate] = {
+        model: document.getElementById("newModel").value.trim(),
+        photo: document.getElementById("newPhoto").value.trim(),
+        info: document.getElementById("newInfo").value.trim()
+      };
+      setDB(db);
+      document.getElementById("newPlate").value = "";
+      document.getElementById("newModel").value = "";
+      document.getElementById("newPhoto").value = "";
+      document.getElementById("newInfo").value = "";
+      renderAdminList();
+      alert("Збережено!");
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([localStorage.getItem(DB_KEY) || "{}"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "honda-accord-club-db.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+  </script>
+</body>
+</html>
