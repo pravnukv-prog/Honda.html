@@ -6,56 +6,38 @@
   <title>Honda Accord Club Mykolaiv</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #171a21;
-      --text: #f3f5f8;
-      --muted: #9aa3b2;
-      --accent: #e60012;
-      --border: #272c38;
+      --bg: #0f1115; --card: #171a21; --text: #f3f5f8;
+      --muted: #9aa3b2; --accent: #e60012; --border: #272c38;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
       background: radial-gradient(circle at top, #1d1216, var(--bg) 60%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 20px;
+      color: var(--text); min-height: 100vh; padding: 20px;
     }
     .wrap { max-width: 780px; margin: 0 auto; }
-    .top {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 20px;
-    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
     .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; }
     .brand span { color: var(--accent); }
     .btn {
       background: var(--accent); color: #fff; border: 0; border-radius: 10px;
-      padding: 10px 14px; font-weight: 700; cursor: pointer; text-decoration: none;
-      display: inline-block;
+      padding: 10px 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block;
     }
     .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px; margin-bottom: 16px;
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
     .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
     input, textarea {
       width: 100%; background: #0d1015; color: var(--text);
-      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
-      font-size: 15px;
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 15px;
     }
     .search-row input { flex: 1; min-width: 200px; text-transform: uppercase; }
-    .car-img {
-      width: 100%; max-height: 360px; object-fit: cover;
-      border-radius: 12px; margin-bottom: 12px; background: #0b0d10;
-    }
+    .car-img { width: 100%; max-height: 360px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; background: #0b0d10; }
     .muted { color: var(--muted); font-size: 14px; }
     .grid { display: grid; gap: 10px; margin-top: 10px; }
     .hide { display: none; }
     .row-item {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; flex-wrap: wrap;
     }
   </style>
 </head>
@@ -68,29 +50,23 @@
 
     <div class="card">
       <h2 style="margin:0 0 8px;">Перевірка авто за номером</h2>
-      <p class="muted" style="margin:0 0 12px;">Введи держномер (наприклад, KA7777MK або BH1024CE)</p>
       <div class="search-row">
         <input id="plateInput" placeholder="Введіть номер авто..." />
         <button class="btn" id="searchBtn">Знайти</button>
       </div>
-      <div id="resultBox" style="margin-top:16px;"></div>
+      <div id="resultBox" style="margin-top:16px;"><p class="muted">Завантаження бази...</p></div>
     </div>
 
     <div class="card hide" id="adminPanel">
-      <h3 style="margin:0 0 10px;">Адмін-панель клубу</h3>
+      <h3 style="margin:0 0 10px;">Додати або редагувати авто</h3>
       <div class="grid">
         <input id="newPlate" placeholder="Номер авто (наприклад, BE1234AA)" />
-        <input id="newModel" placeholder="Модель / покоління (наприклад, Accord VII 2.4)" />
-        <label class="muted">Фото з галереї (або встав URL нижче):</label>
-        <input id="newPhotoFile" type="file" accept="image/*" />
-        <input id="newPhoto" placeholder="Або посилання на фото (URL)" />
+        <input id="newModel" placeholder="Модель / покоління" />
+        <input id="newPhoto" placeholder="Пряме посилання на фото (URL)" />
         <textarea id="newInfo" rows="2" placeholder="Інформація про авто / власника"></textarea>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn" id="saveCarBtn">Зберегти в базу</button>
-          <button class="btn ghost" id="exportBtn">Експорт JSON</button>
-          <label class="btn ghost" style="cursor:pointer;">
-            Імпорт JSON <input id="importFile" type="file" accept="application/json" style="display:none;" />
-          </label>
+          <button class="btn" id="saveCarBtn">Зберегти в таблицю</button>
+          <button class="btn ghost" id="clearFormBtn">Очистити</button>
           <button class="btn ghost" id="logoutBtn">Вийти</button>
         </div>
       </div>
@@ -99,81 +75,43 @@
   </div>
 
   <script>
-    const ADMIN_PIN = "5555";
-    const DB_KEY = "hacm_cars_v1";
+    const API_URL = "https://script.google.com/macros/s/AKfycby1-4-ZNoa0GUItwNbW8kStiTH-wlHixvvAvyOxmGCfETnkpxsnM-cKKnrXjamWGfGvuA/exec";
     const IG_URL = "https://www.instagram.com/honda_accord_club_mykolaiv?evlk=MXVyMmNnOXk1dG1lYQ==";
     const TG_URL = "https://t.me/honda_accord_club_mykolaiv";
 
-    const defaultCars = {
-      "KA7777MK": {
-        model: "Honda Accord VII",
-        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/1996_Honda_Accord_sedan_--_06-02-2011.jpg/800px-1996_Honda_Accord_sedan_--_06-02-2011.jpg",
-        info: "Учасник клубу, Миколаїв."
-      }
-    };
+    let carsDB = {};
+    let adminPin = "";
 
-    let isAdmin = false;
-    let uploadedPhotoData = "";
+    const norm = s => (s || "").toUpperCase().replace(/[^A-ZА-ЯІЇЄ0-9]/g, "");
 
-    function norm(s) {
-      return (s || "").toUpperCase().replace(/[^A-ZА-ЯІЇЄ0-9]/g, "");
-    }
-
-    function getDB() {
+    async function loadDB() {
+      const box = document.getElementById("resultBox");
       try {
-        const raw = localStorage.getItem(DB_KEY);
-        return raw ? JSON.parse(raw) : { ...defaultCars };
+        const res = await fetch(API_URL, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) throw new Error();
+        carsDB = data.cars || {};
+        box.innerHTML = `<p class="muted">Базу синхронізовано (${Object.keys(carsDB).length} авто). Введи номер.</p>`;
+        if (adminPin) renderAdminList();
       } catch {
-        return { ...defaultCars };
+        box.innerHTML = `<p class="muted">Не вдалося завантажити базу з таблиці.</p>`;
       }
     }
 
-    function setDB(db) {
-      localStorage.setItem(DB_KEY, JSON.stringify(db));
-    }
-
-    function compressImage(file, maxWidth = 900, quality = 0.72) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxWidth / img.width);
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.onerror = reject;
-          img.src = reader.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+    async function sendAction(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, pin: adminPin })
       });
+      return res.json();
     }
-
-    document.getElementById("newPhotoFile").addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        uploadedPhotoData = await compressImage(file);
-        document.getElementById("newPhoto").value = "(фото обрано з пристрою)";
-      } catch {
-        alert("Не вдалося обробити фото. Спробуй інше зображення.");
-      }
-    });
 
     function renderResult(plateRaw) {
       const plate = norm(plateRaw);
       const box = document.getElementById("resultBox");
-      if (!plate) {
-        box.innerHTML = `<p class="muted">Введи номер авто для перевірки.</p>`;
-        return;
-      }
-      const db = getDB();
-      const car = db[plate];
+      if (!plate) return;
+      const car = carsDB[plate];
       if (car) {
         box.innerHTML = `
           ${car.photo ? `<img class="car-img" src="${car.photo}" alt="${plate}" />` : ""}
@@ -183,7 +121,6 @@
       } else {
         box.innerHTML = `
           <div style="font-size:18px;font-weight:800;">Авто ${plate} немає в базі клубу</div>
-          <p class="muted">Запрошуємо до Honda Accord Club Mykolaiv!</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
             <a class="btn" href="${IG_URL}" target="_blank" rel="noopener">Instagram</a>
             <a class="btn ghost" href="${TG_URL}" target="_blank" rel="noopener">Telegram</a>
@@ -194,98 +131,22 @@
 
     function renderAdminList() {
       const list = document.getElementById("carsList");
-      const db = getDB();
-      const keys = Object.keys(db);
+      const keys = Object.keys(carsDB);
       list.innerHTML = keys.length ? keys.map(k => `
         <div class="row-item">
-          <div><b>${k}</b> — ${db[k].model || ""}</div>
-          <button class="btn ghost" onclick="deleteCar('${k}')">Видалити</button>
+          <div><b>${k}</b> — ${carsDB[k].model || ""}</div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn ghost" onclick="editCar('${k}')">Редагувати</button>
+            <button class="btn ghost" onclick="deleteCar('${k}')">Видалити</button>
+          </div>
         </div>
-      `).join("") : `<p class="muted">База порожня.</p>`;
+      `).join("") : `<p class="muted">Таблиця порожня.</p>`;
     }
 
-    window.deleteCar = function(plate) {
-      if (!isAdmin) return;
-      const db = getDB();
-      delete db[plate];
-      setDB(db);
-      renderAdminList();
-    };
-
-    document.getElementById("searchBtn").onclick = () => renderResult(document.getElementById("plateInput").value);
-    document.getElementById("plateInput").addEventListener("keydown", e => {
-      if (e.key === "Enter") renderResult(e.target.value);
-    });
-
-    document.getElementById("adminBtn").onclick = () => {
-      if (isAdmin) return;
-      const pin = prompt("Введи PIN-код адміністратора:");
-      if (pin === ADMIN_PIN) {
-        isAdmin = true;
-        document.getElementById("adminPanel").classList.remove("hide");
-        renderAdminList();
-      } else if (pin !== null) {
-        alert("Невірний PIN-код");
-      }
-    };
-
-    document.getElementById("logoutBtn").onclick = () => {
-      isAdmin = false;
-      document.getElementById("adminPanel").classList.add("hide");
-    };
-
-    document.getElementById("saveCarBtn").onclick = () => {
-      if (!isAdmin) return;
-      const plate = norm(document.getElementById("newPlate").value);
-      if (!plate) return alert("Вкажи номер авто");
-      const photoUrlInput = document.getElementById("newPhoto").value.trim();
-      const photo = uploadedPhotoData || (photoUrlInput === "(фото обрано з пристрою)" ? "" : photoUrlInput);
-
-      const db = getDB();
-      db[plate] = {
-        model: document.getElementById("newModel").value.trim(),
-        photo,
-        info: document.getElementById("newInfo").value.trim()
-      };
-      setDB(db);
-      uploadedPhotoData = "";
-      document.getElementById("newPlate").value = "";
-      document.getElementById("newModel").value = "";
-      document.getElementById("newPhotoFile").value = "";
-      document.getElementById("newPhoto").value = "";
-      document.getElementById("newInfo").value = "";
-      renderAdminList();
-      alert("Збережено!");
-    };
-
-    document.getElementById("exportBtn").onclick = () => {
-      const blob = new Blob([JSON.stringify(getDB(), null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "cars.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-
-    document.getElementById("importFile").addEventListener("change", (e) => {
-      if (!isAdmin) return;
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-          setDB(parsed);
-          renderAdminList();
-          alert("Базу імпортовано!");
-        } catch {
-          alert("Некоректний JSON-файл.");
-        }
-      };
-      reader.readAsText(file);
-    });
-  </script>
-</body>
-</html>
+    window.editCar = function(plate) {
+      const car = carsDB[plate] || {};
+      document.getElementById("newPlate").value = plate;
+      document.getElementById("newModel").value = car.model || "";
+      document.getElementById("newPhoto").value = car.photo || "";
+      document.getElementById("newInfo").value = car.info || "";
+      window.scrollTo({ top: document
